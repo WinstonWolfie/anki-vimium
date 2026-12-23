@@ -1,16 +1,18 @@
-(() => {
+((config) => {
   if (window.ankiVimiumReset) return;
-  const alphabet = "hjklwxz";
-  let layer, hints, prefix, timer, pending, help;
-
+  let layer, codes, timer, help, waiting, prefix, queued;
+  const hints = window.ankiHints;
   function reset() {
     clearTimeout(timer);
-    pending = help = false;
+    if (codes) pycmd("vimium:clear");
+    hints.clear();
+    codes = null;
+    waiting = help = false;
+    queued = [];
     layer?.remove();
-    layer = hints = null;
     prefix = "";
   }
-  window.ankiVimiumReset = reset;
+  window.ankiVimiumReset = () => { stopScroll(); reset(); };
   reset();
 
   function overlay() {
@@ -33,73 +35,76 @@
   }
 
   function showHints() {
-    const root = overlay();
-    hints = [];
-    const selector = 'a[href],button,input:not([type=hidden]),select,textarea,[onclick],[role=button],[role=link],summary';
-    for (const el of document.querySelectorAll(selector)) {
-      if (el.matches(":disabled") || el.closest('[inert],[aria-disabled=true]')) continue;
-      const r = el.getBoundingClientRect();
-      const x = Math.max(0,r.left), y = Math.max(0,r.top);
-      const right = Math.min(innerWidth,r.right), bottom = Math.min(innerHeight,r.bottom);
-      if (right <= x || bottom <= y || getComputedStyle(el).opacity === "0") continue;
-      const hit = document.elementFromPoint((x+right)/2,(y+bottom)/2);
-      if (hit?.closest(selector) !== el) continue;
-      hints.push({el,x,y});
-    }
-    if (!hints.length) {
+    stopScroll();
+    reset();
+    codes = hints.show();
+    waiting = true;
+    timer = setTimeout(() => window.ankiVimiumBars([]), 800);
+    pycmd("vimium:show");
+  }
+
+  window.ankiVimiumBars = labels => {
+    if (!waiting) return;
+    waiting = false;
+    clearTimeout(timer);
+    codes.push(...labels);
+    if (!codes.length) {
       panel("No visible links or controls");
       timer = setTimeout(reset,1200);
       return;
     }
-    let length = 1;
-    while (alphabet.length ** length < hints.length) length++;
-    hints.forEach((hint,i) => {
-      let code = "";
-      for (let n=0; n<length; n++) {
-        code = alphabet[i % alphabet.length] + code;
-        i = Math.floor(i/alphabet.length);
-      }
-      const tag = document.createElement("span");
-      tag.style.cssText = `position:absolute;left:${Math.min(innerWidth-12*length-10,hint.x)}px;
-        top:${Math.min(innerHeight-23,hint.y)}px;background:#ffdf71;color:#251b00;
-        border:1px solid #735400;border-radius:4px;padding:1px 4px;
-        font:bold 14px/18px monospace;text-transform:uppercase;box-shadow:0 2px 4px #0004`;
-      tag.textContent = code;
-      root.append(tag);
-      Object.assign(hint,{code,tag});
-    });
-  }
-
-  function narrow(key) {
-    prefix = key === "Backspace" ? prefix.slice(0,-1) : prefix + key.toLowerCase();
-    const matches = hints.filter(h => h.code.startsWith(prefix));
-    if (!matches.length) return reset();
-    if (matches[0].code === prefix) {
-      const el = matches[0].el;
-      reset();
-      if (el.isConnected) {
-        if (el.matches("input,textarea,select,[contenteditable]")) el.focus();
-        el.click();
-      }
-      return;
-    }
-    for (const h of hints) {
-      h.tag.hidden = !h.code.startsWith(prefix);
-      h.tag.textContent = h.code.slice(prefix.length);
-    }
-  }
-
-  const commands = {
-    j: () => scrollBy(0,75), k: () => scrollBy(0,-75),
-    h: () => scrollBy(-75,0), l: () => scrollBy(75,0),
-    G: () => scrollTo(scrollX,document.scrollingElement.scrollHeight),
-    F: showHints,
-    "?": () => {
-      panel("Vimium for Anki\n\nh j k l   Scroll left, down, up, right\ngg G      Top, bottom\nF         Follow a hint\nEsc       Dismiss or leave a field");
-      help = true;
+    for (const key of queued) {
+      if (codes) narrow(key);
     }
   };
 
+  function narrow(key) {
+    if (waiting) return queued.push(key);
+    prefix = key === "Backspace" ? prefix.slice(0,-1) : prefix + key.toLowerCase();
+    if (!codes.some(code => code.startsWith(prefix))) return reset();
+    pycmd("vimium:filter:" + prefix);
+    hints.filter(prefix);
+    if (codes?.includes(prefix)) reset();
+  }
+
+  let frame, destX, destY;
+  const step = Math.max(1, Number(config.scroll_pixels) || 75);
+  function stopScroll() {
+    cancelAnimationFrame(frame);
+    frame = null;
+  }
+  function move(dx, dy, edge) {
+    const doc = document.scrollingElement;
+    const x = scrollX, y = scrollY;
+    const maxY = doc.scrollHeight - doc.clientHeight;
+    destX = Math.max(0, Math.min(doc.scrollWidth-doc.clientWidth, (frame ? destX : x)+dx));
+    destY = edge ?? Math.max(0, Math.min(maxY, (frame ? destY : y)+dy));
+    stopScroll();
+    const start = performance.now();
+    function tick(now) {
+      const t = Math.min(1, Math.max(0, (now-start)/160));
+      const ease = 1 - (1-t)**3;
+      scrollTo({left:x+(destX-x)*ease, top:y+(destY-y)*ease, behavior:"instant"});
+      frame = t < 1 ? requestAnimationFrame(tick) : null;
+    }
+    if (config.smooth_scroll && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      frame = requestAnimationFrame(tick);
+    else tick(start+160);
+  }
+  const actions = {
+    left: () => move(-step,0), down: () => move(0,step),
+    up: () => move(0,-step), right: () => move(step,0),
+    top: () => move(0,0,0),
+    bottom: () => move(0,0,document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight),
+    hints: showHints,
+    help: () => {
+      const rows = bindings.map(([key,name]) => key.padEnd(8) + name);
+      panel(["Vimium for Anki", "", ...rows, "Esc     Dismiss or leave a field"].join("\n"));
+      help = true;
+    }
+  };
+  const bindings = Object.entries(config.keys).filter(([name,key]) =>
+    Object.hasOwn(actions,name) && typeof key === "string" && /^\S{1,2}$/.test(key)).map(([name,key]) => [key,name]);
   window.addEventListener("keydown", e => {
     if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
     const key = e.key;
@@ -107,27 +112,31 @@
     const target = e.composedPath()[0];
     const editing = target.isContentEditable || target.matches?.("input,textarea,select,[role=textbox]");
     if (editing && key !== "Escape") return;
-    const top = pending && key === "g";
-    pending = false;
     if (key === "Escape") {
+      stopScroll();
       reset();
       if (editing) target.blur();
-    } else if (hints) {
+    } else if (codes) {
       if (!e.repeat) narrow(key);
     } else if (help) {
       reset();
-    } else if (top) {
-      scrollTo(scrollX,0);
-    } else if (key === "g") {
-      clearTimeout(timer);
-      pending = true;
-      timer = setTimeout(() => pending=false,800);
-    } else if (Object.hasOwn(commands,key)) {
-      if (!e.repeat || "hjkl".includes(key)) commands[key]();
-    } else return;
+    } else {
+      let seq = prefix + key;
+      if (!bindings.some(([k]) => k.startsWith(seq))) seq = key;
+      prefix = "";
+      const action = bindings.find(([k]) => k === seq)?.[1];
+      if (action) {
+        if (!e.repeat || ["left","right","up","down"].includes(action)) actions[action]();
+      } else if (bindings.some(([k]) => k.startsWith(seq))) {
+        prefix = seq;
+        clearTimeout(timer);
+        timer = setTimeout(() => prefix="",800);
+      } else return;
+    }
     e.preventDefault();
     e.stopImmediatePropagation();
   },true);
-  for (const event of ["resize","scroll","blur","pointerdown"])
-    window.addEventListener(event,reset);
-})();
+  window.addEventListener("scroll", () => { if (codes) reset(); });
+  for (const event of ["resize","blur","pointerdown","wheel"])
+    window.addEventListener(event, () => { stopScroll(); reset(); });
+})

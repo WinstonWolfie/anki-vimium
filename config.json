@@ -1,0 +1,14 @@
+{
+  "smooth_scroll": true,
+  "scroll_pixels": 75,
+  "keys": {
+    "left": "h",
+    "down": "j",
+    "up": "k",
+    "right": "l",
+    "top": "gg",
+    "bottom": "G",
+    "hints": "F",
+    "help": "?"
+  }
+}

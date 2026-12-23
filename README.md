@@ -17,14 +17,21 @@ Press ? for help. Disable the add-on from Tools > Add-ons to turn it off.
 | gg / G | Jump to the top / bottom |
 | Esc | Cancel hints, dismiss help, or blur a field |
 
-Works in the main deck list, overview and review web page. The native menus,
-separate bottom bar, editor, Browser and embedded frames are outside its scope.
-Use normal Anki keys for showing answers and grading. Custom card scripts or
-other add-ons using the same keys may conflict.
+Use **Shift+F** to expand or collapse `<details>` sections, including those without an explicit `<summary>`. Press **Shift+F** again to label newly revealed links and nested sections.
+
+Start from the main deck list, overview or reviewer. Toolbar labels start with
+`x` and bottom-bar labels with `z`. Selecting a rating button grades the card
+immediately. Native menus, the editor, Browser and embedded frames are excluded.
+
+## Configuration
+
+Open **Tools > Add-ons > Vimium for Anki > Config**. Scrolling defaults to
+75 pixels per press with a 160 ms animation. See [settings](config.md) for
+remapping and disabling commands. Restart Anki after saving.
 
 ## Build and test
 
-To rebuild, zip __init__.py, navigation.js and manifest.json at archive root
+To rebuild, zip `__init__.py`, `navigation.js`, `hints.js`, `config.json`, `config.md` and `manifest.json` at archive root
 and use the .ankiaddon extension. The Windows smoke test uses the Python
 runtime bundled with Anki 26.9.5 at its default location. Run ./run.ps1 probe.py
 in this directory. It loads synthetic HTML without opening a collection.
