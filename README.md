@@ -35,3 +35,5 @@ To rebuild, zip `__init__.py`, `navigation.js`, `hints.js`, `config.json`, `conf
 and use the .ankiaddon extension. The Windows smoke test uses the Python
 runtime bundled with Anki 26.9.5 at its default location. Run ./run.ps1 probe.py
 in this directory. It loads synthetic HTML without opening a collection.
+
+Vibed with GPT-6.3 Astra.
