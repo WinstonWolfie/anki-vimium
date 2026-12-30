@@ -11,22 +11,16 @@ In Anki Desktop, open **Tools > Add-ons > Get Add-ons**, enter `687464417`, and 
 For a manual install, [download Vimium.ankiaddon](https://github.com/WinstonWolfie/anki-vimium/releases/latest/download/Vimium.ankiaddon), select it under **Tools > Add-ons > Install from file**, and restart Anki.
 
 Click the main pane if focus is elsewhere.
-Press ? for help. Disable the add-on from Tools > Add-ons to turn it off.
+Press ? for help.
 
 ## Shortcuts
 
 | Keys | Action |
 | --- | --- |
-| F (Shift+F) | Show hints. Type the displayed letters in lowercase to activate a visible control. Backspace corrects a prefix. |
-| h j k l | Scroll left, down, up, right |
-| gg / G | Jump to the top / bottom |
-| Esc | Cancel hints, dismiss help, or blur a field |
-
-Use **Shift+F** to expand or collapse `<details>` sections, including those without an explicit `<summary>`. Press **Shift+F** again to label newly revealed links and nested sections.
-
-Start from the main deck list, overview or reviewer. Toolbar labels start with
-`x` and bottom-bar labels with `z`. Selecting a rating button grades the card
-immediately. Native menus, the editor, Browser and embedded frames are excluded.
+| `F` (`Shift+F`) | Show hints. Type the displayed letters in lowercase to activate a visible control. Backspace corrects a prefix. |
+| `h` `j` `k` `l` | Scroll left, down, up, right |
+| `gg` / `G` | Jump to the top / bottom |
+| `Esc` | Cancel hints or dismiss help |
 
 ## Configuration
 
