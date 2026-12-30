@@ -4,8 +4,13 @@ Navigate decks and review cards with Vim-style keys. Press **Shift+F** to label 
 
 ## Install
 
-[Download Vimium.ankiaddon](https://github.com/WinstonWolfie/anki-vimium/releases/latest/download/Vimium.ankiaddon). In Anki Desktop, open Tools > Add-ons > Install from file, select
-Vimium.ankiaddon and restart Anki. Click the main pane if focus is elsewhere.
+**[Install from AnkiWeb](https://ankiweb.net/shared/info/687464417)**
+
+In Anki Desktop, open **Tools > Add-ons > Get Add-ons**, enter `687464417`, and restart Anki.
+
+For a manual install, [download Vimium.ankiaddon](https://github.com/WinstonWolfie/anki-vimium/releases/latest/download/Vimium.ankiaddon), select it under **Tools > Add-ons > Install from file**, and restart Anki.
+
+Click the main pane if focus is elsewhere.
 Press ? for help. Disable the add-on from Tools > Add-ons to turn it off.
 
 ## Shortcuts
